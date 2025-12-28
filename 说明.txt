@@ -1,0 +1,35 @@
+TEP数据：
+TE_process 文件：你看一下read me，后面有_te的是他本身的测试机，没有的是他的训练集，00是正常数据，其他是21个fault，21个fault中，
+一共960个数据，前160个是normal 数据，后800个故障数据。可以参考一下别的论文自己做一个数据集
+
+data文件：我已经处理过的数据，case1，2，3是仿真的数据，你可以看别的论文自己做仿真的数据，还有盘尼西林的数据
+
+1、数据处理
+data_normalize.m 文件：首先归一化数据 里面有mean-std标准化和max-min标准化，按需求自己看看吧。
+大概就是先用train data 算出 mean，std或者max，min的值，用train data算出来的值来对testdata做归一化
+
+
+2、特征提取
+MR_SAE_TEST.py 文件：无监督训练，提取编码之后的特征，用来做控制图
+laplace.py 文件：流形调节，其中以下两个函数是我自己写的，可能不太对，你可以自己看看
+def graph_lv(data, k):
+    #######################local#####################
+    M,ind = get_kNN(data, k)
+    k_Nearest_Neghbor = ind[:, :k]
+    local_mean_center = np.zeros((data.shape[0], data.shape[1]), dtype=np.float32)
+    for i in range(data.shape[0]):
+        local_mean_center[i, :] = np.mean(data[k_Nearest_Neghbor[i, :], :], axis=0)  # 计算每一个样本的local mean center
+    L = (data - local_mean_center).dot((data - local_mean_center).T) #
+    return L
+
+def graph_gv(data):
+    #######################global#####################
+    mean_data = np.mean(data, axis=0)  # 求每个变量的均值i.e.,每一列的均值
+    G = ((data - mean_data).dot((data - mean_data).T))/len(data)
+    return G
+
+3、做控制图故障探测
+tep_monitor_MRSAE.m 文件：用流形SAE提取的特征来画控制图，因为用matlab画图比较简单，你也可以自己把他写成python的文件
+tep_monitor_else.m 文件：其他的一些模型 PCA，KPCA LGPCA这种，但是都是老师之前写的 感觉有些不太对
+KDE_zcy.m 文件：算阈值，还用来算FAR （false alarm rate），FDR （fault detection rate），这俩怎么算可以参考一下论文，很简单。我自己写的，你可以根据自己需求改
+KNN_zcy.m 文件：用来算最近邻，这也我自己写的，先看看吧，不太对的你可以自己改
